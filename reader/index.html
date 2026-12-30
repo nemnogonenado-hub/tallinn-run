@@ -71,8 +71,9 @@ body.showpg .pg{display:block}
 const $=i=>document.getElementById(i);
 const out=$('out'),intro=$('intro'),status=$('status'),prog=$('prog');
 let pdfjs=null;
-async function lib(){if(pdfjs)return pdfjs;pdfjs=await import('./pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',location.href).href;return pdfjs}
-const base=new URL('./pdfjs/',location.href).href;
+const base=new URL((location.pathname.endsWith('/')?location.pathname:location.pathname.replace(/\/[^/]*\.html$/,'')+'/')+'pdfjs/',location.origin).href;
+async function lib(){if(pdfjs)return pdfjs;pdfjs=await import(base+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return pdfjs}
+
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('pdf-readlang',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function save(name,buf){try{const d=await db();d.transaction('f','readwrite').objectStore('f').put({name,buf},'last')}catch(e){}}
