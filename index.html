@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tallinn Winter Run</title>
+<meta name="claude:search" content="Браузерная аркада-раннер от остановки Hobujaama по случайной трамвайной линии, с рождественской музыкой: герой в шапке бежит по зимнему Старому городу, перепрыгивает лужи, сугробы и брошенные самокаты, рвёт куртку о временные дорожные знаки, следит за шкалой никотина и закуривает на бегу, собирает кофе, пока над шпилями не стемнело. Управление одним касанием или пробелом, есть двойной прыжок и рекорд. Похоже на Chrome Dino и Subway Surfers в пиксельно-плоском стиле.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1b2e;--ink:#f3efe6;--acc:#ffb347;--red:#c8463c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{width:100%;max-width:980px;padding:18px 16px 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.05;font-weight:800}
+.sub{margin:4px 0 0;color:#b9c3d3;font-size:15px}
+.hud{display:flex;gap:16px;font-weight:500;font-size:15px;color:#d8dfeb}
+.hud b{color:var(--acc);font-size:20px}
+.hud{flex-wrap:wrap;align-items:center}.mus{font-size:14px;min-height:36px;padding:0 14px;background:#23395a;color:#f3efe6}
+</style>
+<header>
+<div><h1 data-k="title">Выживи в Таллинннне зимой</h1><p class="sub" data-k="sub">Успей до трамвая, пока не стемнело</p></div>
+<div class="hud"><span><i data-k="m" style="font-style:normal">Метры</i> <b id="m">0</b></span><span><i data-k="c" style="font-style:normal">Кофе</i> <b id="c">0</b></span><span><i data-k="j" style="font-style:normal">Куртка</i> <b id="j">100%</b></span><span><i data-k="s" style="font-style:normal">Никотин</i> <b id="s">100%</b></span><span><i data-k="best" style="font-style:normal">Рекорд</i> <b id="best">0</b></span><button id="mus" class="mus" aria-pressed="true">♪ Музыка: вкл</button></div>
+</header>
+<style>
+.wrap{width:100%;max-width:980px;padding:0 16px 16px}
+.frame{position:relative;border-radius:16px;overflow:hidden;border:3px solid #23395a;background:#13284a}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;text-align:center;padding:16px;background:rgba(8,16,30,.62)}
+.ov h2{margin:0 0 6px;font-size:clamp(22px,4vw,34px);font-weight:800}
+.ov p{margin:0 0 12px;color:#d8dfeb;max-width:640px;font-size:15px;line-height:1.45}
+button{font:inherit;font-weight:800;font-size:18px;min-height:48px;padding:0 28px;border:0;border-radius:999px;background:var(--acc);color:#2a1700;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px;user-select:none;-webkit-user-select:none}
+.ctrl button{min-height:68px;padding:0 8px;font-size:17px;border-radius:14px;touch-action:none;-webkit-touch-callout:none;background:#23395a;color:#f3efe6}
+.ctrl button span{display:block;font-size:26px;line-height:1}
+.ctrl #up{background:var(--acc);color:#2a1700}.ctrl #smk{background:#f3efe6;color:#1e2433}
+.ctrl button.on{filter:brightness(1.3)}
+.ctrl em{font-style:normal}
+.langs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}.langs button{font-size:15px;min-height:44px;padding:0 16px;background:#23395a;color:#f3efe6}.langs button[aria-pressed=true]{background:#f3efe6;color:#1e2433}
+.tips{display:flex;gap:4px 16px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:13px;color:#b9c3d3}
+@media(max-width:600px){.ov{position:relative;inset:auto;background:#13284a;padding:14px 12px 16px;overflow:visible}.ov h2{font-size:20px}.ov p{font-size:13px;margin-bottom:10px}.tips{display:none}.langs{margin-bottom:8px}.langs button{min-height:36px;padding:0 10px;font-size:13px}}
+</style>
+<div class="wrap">
+<div class="frame">
+<canvas id="cv" width="960" height="420" role="img" aria-label="Игровое поле: зимний Таллин, бегущий герой"></canvas>
+<div class="ov" id="ov">
+<div class="langs" id="langs" role="group" aria-label="Language"></div>
+<h2 id="ovT">Таллинннн, 14:00. Скоро стемнеет</h2>
+<p id="ovP"></p>
+<button id="go">Побежали</button>
+<div class="tips" id="tips"></div>
+</div>
+</div>
+<div class="ctrl">
+<button id="dn"><span>↓</span><em data-k="dn">Пригнуться</em></button>
+<button id="smk"><span>~</span><em data-k="smk">Закурить</em></button>
+<button id="up"><span>↑</span><em data-k="up">Прыжок</em></button>
+</div>
+</div>
+<script>
+{
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=960,H=420,G=340;
+const $=i=>document.getElementById(i);
+const ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go');
+const I18N={
+ru:{name:'Русский',title:'Выживи в Таллинннне зимой',sub:'Успей до трамвая, пока не стемнело',m:'Метры',c:'Кофе',j:'Куртка',s:'Никотин',best:'Рекорд',musOn:'♪ Музыка: вкл',musOff:'♪ Музыка: выкл',startT:'Таллинннн, 14:00. Скоро стемнеет',
+startP:'Старт — Hobujaama. Направление выпадает случайно: Kopli, Kadriorg, Tondi или Suur-Paala — беги вдоль трамвайной линии как можно дальше. Прыгай через лужи, сугробы и самокаты, собирай кофе — он греет и даёт очки. Дорожные знаки не убивают, но рвут куртку: четыре раза — и ты замёрз. И не забывай закуривать: когда никотин на нуле, начинается ломка — трясёт и прыжки слабее.',
+go:'Побежали',again:'Ещё раз',tips:['Пробел, стрелка вверх или касание — прыжок','В воздухе можно прыгнуть ещё раз','Стрелка вниз или «Пригнуться» — нырнуть под голубя','S или «Закурить» — перекур на бегу'],dn:'Пригнуться',smk:'Закурить',up:'Прыжок',
+withdraw:'Ломка! Закури (S)',needSmoke:'Пора на перекур',pastEnd:'Конечная позади, бежим дальше',next:(n,m)=>`След.: ${n} · ${m} м`,route:'Маршрут: ',playing:'Играет: ',runLine:'Беги по трамвайной линии',
+die:{'лужа':'Провалился в лужу по щиколотку. Носки мокрые до вечера.','сугроб':'Застрял в сугробе. Дворник уже идёт с лопатой.','самокат':'Споткнулся о брошенный самокат. Классика.','голубь':'Столкнулся с голубем Ратушной площади. Он победил.','куртка':'Куртку окончательно разорвали дорожные знаки. В таком виде до трамвая не дойти — замёрз.'},
+pre:t=>`Маршрут Hobujaama → ${t}: `,endR:(s,e)=>`дошёл до конечной ${s}`+(e?` и пробежал дальше ещё ${e} м`:''),barely:'от Hobujaama толком и не отошёл',reached:s=>`дошёл до остановки ${s}`,missed:(s,m)=>`не успел дойти до остановки ${s}, оставалось ${m} м`,
+newRec:'Новый рекорд: ',score:'Очки: ',sum:(d,c,t)=>`Пробежал ${d} м, выпил ${c} кофе, на часах ${t}.`},
+et:{name:'Eesti',title:'Ela üle talv Tallinnas',sub:'Jõua trammini enne, kui läheb pimedaks',m:'Meetrid',c:'Kohv',j:'Jope',s:'Nikotiin',best:'Rekord',musOn:'♪ Muusika: sees',musOff:'♪ Muusika: väljas',startT:'Tallinn, kell 14:00. Varsti läheb pimedaks',
+startP:'Start on Hobujaamas. Suund valitakse juhuslikult: Kopli, Kadriorg, Tondi või Suur-Paala — jookse trammiliini ääres nii kaugele kui saad. Hüppa üle lompide, hangede ja tõukerataste, korja kohvi — see soojendab ja annab punkte. Ajutised liiklusmärgid ei tapa, aga rebivad jopet: neli korda ja oledki külmunud. Ära unusta suitsetada: kui nikotiin saab otsa, algab võõrutus — pilt väriseb ja hüpped jäävad nõrgemaks.',
+go:'Jookseme',again:'Veel kord',tips:['Tühik, nool üles või puudutus — hüpe','Õhus saab veel korra hüpata','Nool alla või «Kükita» — põikle tuvi alt','S või «Suitseta» — suitsupaus jooksu pealt'],dn:'Kükita',smk:'Suitseta',up:'Hüppa',
+withdraw:'Võõrutus! Suitseta (S)',needSmoke:'Aeg suitsupausiks',pastEnd:'Lõpp-peatus selja taga, jookseme edasi',next:(n,m)=>`Järgmine: ${n} · ${m} m`,route:'Marsruut: ',playing:'Mängib: ',runLine:'Jookse trammiliini ääres',
+die:{'лужа':'Astusid pahkluuni lompi. Sokid on õhtuni märjad.','сугроб':'Jäid hange kinni. Kojamees tuleb juba labidaga.','самокат':'Komistasid mahajäetud tõukerattale. Klassika.','голубь':'Põrkasid kokku Raekoja platsi tuviga. Tuvi võitis.','куртка':'Liiklusmärgid rebisid jope lõplikult ribadeks. Sellisena trammini ei jõua — külmusid ära.'},
+pre:t=>`Marsruut Hobujaama → ${t}: `,endR:(s,e)=>`jõudsid lõpp-peatusesse ${s}`+(e?` ja jooksid veel ${e} m edasi`:''),barely:'Hobujaamast vaevu eemale said',reached:s=>`jõudsid peatuseni ${s}`,missed:(s,m)=>`ei jõudnud peatuseni ${s}, jäi veel ${m} m`,
+newRec:'Uus rekord: ',score:'Punktid: ',sum:(d,c,t)=>`Jooksid ${d} m, jõid ${c} kohvi, kell on ${t}.`},
+en:{name:'English',title:'Survive winter in Tallinn',sub:'Catch the tram before it gets dark',m:'Metres',c:'Coffee',j:'Jacket',s:'Nicotine',best:'Best',musOn:'♪ Music: on',musOff:'♪ Music: off',startT:'Tallinn, 2 pm. It’ll be dark soon',
+startP:'You start at Hobujaama. The direction is random: Kopli, Kadriorg, Tondi or Suur-Paala — run along the tram line as far as you can. Jump over puddles, snowdrifts and scooters, grab coffee — it keeps you warm and earns points. Temporary road signs won’t kill you, but they tear your jacket: four hits and you freeze. And don’t forget to smoke: when nicotine hits zero, withdrawal kicks in — the screen shakes and your jumps get weaker.',
+go:'Let’s run',again:'Again',tips:['Space, up arrow or tap — jump','You can jump again in mid-air','Down arrow or “Duck” — dodge the pigeon','S or “Smoke” — smoke break on the run'],dn:'Duck',smk:'Smoke',up:'Jump',
+withdraw:'Withdrawal! Smoke (S)',needSmoke:'Time for a smoke',pastEnd:'Terminus passed, keep running',next:(n,m)=>`Next: ${n} · ${m} m`,route:'Route: ',playing:'Now playing: ',runLine:'Run along the tram line',
+die:{'лужа':'Stepped into an ankle-deep puddle. Wet socks till evening.','сугроб':'Stuck in a snowdrift. The janitor is already coming with a shovel.','самокат':'Tripped over an abandoned scooter. Classic.','голубь':'Crashed into a Town Hall Square pigeon. The pigeon won.','куртка':'The road signs tore your jacket to shreds. You won’t make it to the tram like this — you froze.'},
+pre:t=>`Route Hobujaama → ${t}: `,endR:(s,e)=>`reached the terminus ${s}`+(e?` and ran another ${e} m`:''),barely:'barely left Hobujaama',reached:s=>`made it to ${s}`,missed:(s,m)=>`didn’t make it to ${s}, ${m} m short`,
+newRec:'New best: ',score:'Score: ',sum:(d,c,t)=>`Ran ${d} m, drank ${c} coffee, the clock says ${t}.`},
+it:{name:'Italiano',title:'Sopravvivi all’inverno a Tallinn',sub:'Prendi il tram prima che faccia buio',m:'Metri',c:'Caffè',j:'Giacca',s:'Nicotina',best:'Record',musOn:'♪ Musica: sì',musOff:'♪ Musica: no',startT:'Tallinn, ore 14:00. Presto farà buio',
+startP:'Si parte da Hobujaama. La direzione è casuale: Kopli, Kadriorg, Tondi o Suur-Paala — corri lungo la linea del tram il più lontano possibile. Salta pozzanghere, cumuli di neve e monopattini, raccogli il caffè: scalda e dà punti. I cartelli stradali provvisori non uccidono, ma strappano la giacca: quattro volte e muori di freddo. E non dimenticare di fumare: quando la nicotina arriva a zero, inizia l’astinenza — lo schermo trema e i salti sono più deboli.',
+go:'Si parte',again:'Ancora',tips:['Spazio, freccia su o tocco — salto','In aria puoi saltare un’altra volta','Freccia giù o «Abbassati» — schiva il piccione','S o «Fuma» — pausa sigaretta di corsa'],dn:'Abbassati',smk:'Fuma',up:'Salta',
+withdraw:'Astinenza! Fuma (S)',needSmoke:'Ora di una sigaretta',pastEnd:'Capolinea superato, avanti',next:(n,m)=>`Prossima: ${n} · ${m} m`,route:'Percorso: ',playing:'In riproduzione: ',runLine:'Corri lungo la linea del tram',
+die:{'лужа':'Finito in una pozzanghera fino alle caviglie. Calzini bagnati fino a sera.','сугроб':'Bloccato in un cumulo di neve. Lo spazzino arriva già con la pala.','самокат':'Inciampato in un monopattino abbandonato. Un classico.','голубь':'Scontro con un piccione di piazza del Municipio. Ha vinto lui.','куртка':'I cartelli stradali ti hanno ridotto la giacca a brandelli. Così al tram non ci arrivi: sei congelato.'},
+pre:t=>`Percorso Hobujaama → ${t}: `,endR:(s,e)=>`arrivato al capolinea ${s}`+(e?` e corso altri ${e} m`:''),barely:'quasi non ti sei mosso da Hobujaama',reached:s=>`arrivato alla fermata ${s}`,missed:(s,m)=>`non sei arrivato alla fermata ${s}, mancavano ${m} m`,
+newRec:'Nuovo record: ',score:'Punti: ',sum:(d,c,t)=>`Hai corso ${d} m, bevuto ${c} caffè, sono le ${t}.`}};
+let lang='ru';try{const l=localStorage.getItem('tln-lang');if(I18N[l])lang=l;else{const b=(navigator.language||'').slice(0,2);if(I18N[b])lang=b}}catch(e){}
+let L=I18N[lang],lastEnd=null;
+
+let best=0;
+try{best=+localStorage.getItem('tln-best')||0}catch(e){}
+const hd=window.claude?.hot?.data;if(hd&&hd.best>best)best=hd.best;
+$('best').textContent=best;
+window.claude?.hot?.snapshot?.(()=>({best}));
+let st,run=false,last=0;
+const snow=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,s:.4+Math.random()*1.1}));
+const LM=[{lm:'raekoda',w:96,h:110,name:'Raekoda'},{lm:'margareeta',w:110,h:80,name:'Paks Margareeta'},{lm:'oleviste',w:76,h:110,name:'Oleviste'},{lm:'viru',w:120,h:92,name:'Viru väravad'},{lm:'kiek',w:64,h:120,name:'Kiek in de Kök'},{lm:'nevski',w:120,h:96,name:'Nevski katedraal'},{lm:'hermann',w:66,h:150,name:'Pikk Hermann'}];
+const town=[];{let px=0,i=0,li=0;while(li<LM.length||i%4){let b;if(i%4===3){b={...LM[li++]}}else{const w=50+Math.random()*60,h=70+Math.random()*80,k=Math.random();b={w,h,type:k<.25?'tower':'house',col:['#e9c46a','#e76f51','#f4a261','#a8dadc','#f1faee','#d4a5a5'][Math.floor(Math.random()*6)]}}b.x=px;town.push(b);px+=b.w+6;i++}}
+function drawLM(b,bx,d){const top=G-b.h,cx=bx+b.w/2;x.globalAlpha=1-d*.45;
+const stone='#b9b1a0',dk='#2c3a4f',red='#8c2f2a',gr='#3a6b4f';
+const win=(wx,wy,w,h)=>{x.fillStyle=d>.4?'#ffd479':dk;x.beginPath();x.roundRect(wx,wy,w,h,[w/2,w/2,0,0]);x.fill()};
+const cren=(l,t,w)=>{x.fillStyle=x.fillStyle;for(let i=0;i<w;i+=10)x.fillRect(l+i,t-6,6,6)};
+if(b.lm==='raekoda'){x.fillStyle='#d8cfb8';x.fillRect(bx,top,b.w-22,b.h);x.fillStyle='#d8cfb8';cren(bx,top,b.w-22);for(let i=0;i<3;i++)win(bx+10+i*22,top+22,10,22);for(let i=0;i<4;i++){x.fillStyle=dk;x.beginPath();x.roundRect(bx+6+i*18,G-26,12,26,[6,6,0,0]);x.fill()}
+const tx=bx+b.w-26;x.fillStyle='#d8cfb8';x.fillRect(tx,top-50,22,b.h+50);win(tx+6,top-36,10,16);x.fillStyle=gr;x.fillRect(tx+4,top-72,14,22);x.beginPath();x.moveTo(tx+2,top-72);x.lineTo(tx+11,top-130);x.lineTo(tx+20,top-72);x.fill();x.fillRect(tx+10,top-140,2,10)}
+else if(b.lm==='oleviste'){x.fillStyle=stone;x.fillRect(bx,top+30,b.w,b.h-30);x.fillStyle=red;x.beginPath();x.moveTo(bx-3,top+30);x.lineTo(cx,top+4);x.lineTo(bx+b.w+3,top+30);x.fill();const tx=cx-15;x.fillStyle=stone;x.fillRect(tx,top-40,30,b.h+40);win(tx+10,top-26,10,20);win(tx+10,top+10,10,20);x.fillStyle=gr;x.beginPath();x.moveTo(tx-2,top-40);x.lineTo(cx,top-190);x.lineTo(tx+32,top-40);x.fill()}
+else if(b.lm==='margareeta'){x.fillStyle='#9e9a8e';x.beginPath();x.roundRect(bx,top,b.w,b.h,[30,30,0,0]);x.fill();x.fillStyle=dk;for(let i=0;i<4;i++)x.fillRect(bx+16+i*24,top+24,5,16);x.fillStyle=red;x.beginPath();x.moveTo(bx+20,top+6);x.lineTo(cx,top-18);x.lineTo(bx+b.w-20,top+6);x.fill()}
+else if(b.lm==='kiek'){x.fillStyle='#a39d90';x.beginPath();x.roundRect(bx+4,top,b.w-8,b.h,[8,8,0,0]);x.fill();x.fillStyle=dk;for(let y=top+20;y<G-20;y+=28)x.fillRect(cx-3,y,6,14);x.fillStyle=red;x.beginPath();x.moveTo(bx-4,top+4);x.lineTo(cx,top-58);x.lineTo(bx+b.w+4,top+4);x.fill()}
+else if(b.lm==='viru'){x.fillStyle=stone;x.fillRect(bx+28,G-50,b.w-56,50);x.fillStyle=dk;x.beginPath();x.roundRect(cx-14,G-38,28,38,[14,14,0,0]);x.fill();for(const t of[bx,bx+b.w-34]){x.fillStyle='#bdb5a2';x.beginPath();x.roundRect(t,top,34,b.h,[10,10,0,0]);x.fill();x.fillStyle=red;x.beginPath();x.moveTo(t-3,top+4);x.lineTo(t+17,top-44);x.lineTo(t+37,top+4);x.fill();win(t+12,top+18,10,16)}x.fillStyle='#4f772d';x.fillRect(bx+28,G-54,b.w-56,6)}
+else if(b.lm==='nevski'){x.fillStyle='#d9a6a0';x.fillRect(bx,top+20,b.w,b.h-20);x.fillStyle='#fff';x.fillRect(bx,top+20,b.w,4);for(let i=0;i<4;i++)win(bx+14+i*26,top+44,10,24);
+const dome=(c,y,r)=>{x.fillStyle='#d9a6a0';x.fillRect(c-r*.7,y,r*1.4,18);x.fillStyle='#1b1b1b';x.beginPath();x.moveTo(c-r,y);x.quadraticCurveTo(c-r*1.1,y-r*1.2,c,y-r*2);x.quadraticCurveTo(c+r*1.1,y-r*1.2,c+r,y);x.fill();x.fillStyle='#e9c46a';x.fillRect(c-1,y-r*2-12,2,12);x.fillRect(c-5,y-r*2-8,10,2)};
+dome(cx,top+2,18);dome(bx+18,top+14,9);dome(bx+b.w-18,top+14,9)}
+else if(b.lm==='hermann'){x.fillStyle='#a89f8a';x.fillRect(bx+8,top,b.w-16,b.h);x.fillStyle='#a89f8a';cren(bx+8,top,b.w-16);x.fillStyle=dk;for(let y=top+18;y<G-20;y+=30)x.fillRect(cx-3,y,6,14);x.fillStyle='#ddd';x.fillRect(cx-1,top-60,2,54);
+const f=Math.sin(st.t*.15)*3;[['#0072ce',0],['#000',8],['#fff',16]].forEach(([c,o])=>{x.fillStyle=c;x.beginPath();x.moveTo(cx+1,top-60+o);x.quadraticCurveTo(cx+15,top-60+o+f,cx+30,top-60+o);x.lineTo(cx+30,top-52+o);x.quadraticCurveTo(cx+15,top-52+o+f,cx+1,top-52+o);x.fill()})}
+x.globalAlpha=1;x.font='500 11px Rubik,sans-serif';x.textAlign='center';x.fillStyle='rgba(13,27,46,.65)';const tw=x.measureText(b.name).width+10;x.beginPath();x.roundRect(cx-tw/2,G-18,tw,15,4);x.fill();x.fillStyle='#f3efe6';x.fillText(b.name,cx,G-7)}
+const TW=town.reduce((a,b)=>Math.max(a,b.x+b.w),0)+4;
+const SP=320;
+const ROUTES=[
+{to:'Kopli',stops:['Hobujaama','Mere puiestee','Kanuti','Suur Rannavärav','Põhja puiestee','Balti jaam','Telliskivi','Salme','Volta','Krulli','Angerja','Sitsi','Maleva','Sirbi','Marati','Sepa','Kopli']},
+{to:'Kadriorg',stops:['Hobujaama','Tallinna Ülikool','L. Koidula','Kadriorg']},
+{to:'Tondi',stops:['Hobujaama','Viru','Vabaduse väljak','Kosmos','Vineeri','Tallinn-Väike','Tondi']},
+{to:'Suur-Paala',stops:['Hobujaama','Paberi','Keskturg','Bussijaam','Lubja','Majaka','Sikupilli','Majaka põik','Pae','Väike-Paala','Suur-Paala']}];
+const SONGS=[
+{n:'Jingle Bells',bpm:200,m:'E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 4,F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,E4 1,D4 1,D4 1,E4 1,D4 2,G4 2,E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 4,F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,G4 1,G4 1,F4 1,D4 1,C4 4'},
+{n:'We Wish You a Merry Christmas',bpm:170,m:'D4 1,G4 1,G4 .5,A4 .5,G4 .5,F#4 .5,E4 1,E4 1,E4 1,A4 1,A4 .5,B4 .5,A4 .5,G4 .5,F#4 1,D4 1,D4 1,B4 1,B4 .5,C5 .5,B4 .5,A4 .5,G4 1,E4 1,D4 .5,D4 .5,E4 1,A4 1,F#4 1,G4 3'},
+{n:'Deck the Halls',bpm:160,m:'D5 1.5,C5 .5,B4 1,A4 1,G4 1,A4 1,B4 1,G4 1,A4 .5,B4 .5,C5 .5,A4 .5,B4 1.5,A4 .5,G4 1,F#4 1,G4 2,D5 1.5,C5 .5,B4 1,A4 1,G4 1,A4 1,B4 1,G4 1,A4 .5,B4 .5,C5 .5,A4 .5,B4 1.5,A4 .5,G4 1,F#4 1,G4 2'},
+{n:'Silent Night',bpm:110,m:'G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,F5 1.5,D5 .5,B4 1,C5 3,E5 3,C5 1,G4 1,E4 1,G4 1.5,F4 .5,D4 1,C4 6'}];
+let ac=null,mOn=true,mTimer=0,mGain=null,song='';
+try{mOn=localStorage.getItem('tln-mus')!=='0'}catch(e){}
+const hz=n=>{const k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0);return 440*2**((k+12*(+n.slice(-1)+1)-69)/12)};
+function playSong(){if(!ac||!mOn)return;const S=SONGS[Math.floor(Math.random()*SONGS.length)];song=S.n;const b=60/S.bpm;let t=ac.currentTime+.1;
+for(const it of S.m.split(',')){const[n,d]=it.trim().split(' ');const dur=+d*b,f=hz(n);for(const[mul,vol,type]of[[1,.16,'triangle'],[2,.04,'sine']]){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f*mul;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(.15,dur*.95));o.connect(g).connect(mGain);o.start(t);o.stop(t+dur)}t+=dur}
+mTimer=setTimeout(playSong,(t-ac.currentTime+1.2)*1000)}
+function musicStart(){if(!mOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(mGain)mGain.disconnect();mGain=ac.createGain();mGain.gain.value=.9;mGain.connect(ac.destination);clearTimeout(mTimer);playSong()}catch(e){}}
+function musicStop(){clearTimeout(mTimer);if(mGain&&ac){mGain.gain.setTargetAtTime(0,ac.currentTime,.3);const g=mGain;setTimeout(()=>g.disconnect(),1500);mGain=null}}
+const mus=$('mus');const mLbl=()=>{mus.textContent=mOn?L.musOn:L.musOff;mus.setAttribute('aria-pressed',mOn)};mLbl();
+mus.addEventListener('click',()=>{mOn=!mOn;try{localStorage.setItem('tln-mus',mOn?'1':'0')}catch(e){}mLbl();if(mOn&&run)musicStart();else musicStop()});
+function reset(){st={t:0,speed:6.2,dist:0,coffee:0,y:G,vy:0,jumps:0,obs:[],cups:[],next:60,nextCup:120,dead:false,jacket:100,hurt:0,nic:100,smoke:0,puffs:[],duck:false,town:0,far:0,stops:[{x:250,name:'Hobujaama'}],route:ROUTES[Math.floor(Math.random()*ROUTES.length)],nextStop:1,banner:220}}
+function jump(){if(!run)return;if(st.jumps<2){const p=st.nic<=0?.78:1;st.vy=(st.jumps?-11.5:-14)*p;st.jumps++}}
+function light(){if(run&&st.smoke<=0)st.smoke=170}
+const smk=$('smk'),up=$('up'),dn=$('dn');
+smk.addEventListener('pointerdown',e=>{e.preventDefault();light()});
+up.addEventListener('pointerdown',e=>{e.preventDefault();run?jump():start()});
+const duck=on=>{if(st)st.duck=on&&run;dn.classList.toggle('on',on)};
+dn.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
+for(const ev of['pointerup','pointerleave','pointercancel'])dn.addEventListener(ev,()=>duck(false));
+for(const b of[smk,up,dn])b.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keyup',e=>{if(e.code==='ArrowDown')duck(false)});
+function start(){reset();run=true;ov.style.display='none';musicStart();last=performance.now();requestAnimationFrame(loop)}
+go.addEventListener('click',e=>{e.stopPropagation();start()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();run?jump():start()});
+addEventListener('keydown',e=>{if(e.code==='KeyS'){light();return}if(e.code==='ArrowDown'){e.preventDefault();duck(true);return}if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();run?jump():start()}});
+const kinds=[{n:'лужа',w:70,h:10},{n:'сугроб',w:56,h:42},{n:'самокат',w:46,h:52},{n:'знак',w:36,h:30,soft:true},{n:'знак',w:36,h:30,soft:true},{n:'голубь',w:30,h:26,fly:true}];
+function spawn(){const pool=st.dist>600?kinds:kinds.filter(k=>!k.fly);const k=pool[Math.floor(Math.random()*pool.length)];st.obs.push({...k,x:W+20,y:k.fly?G-70-Math.random()*30:G});st.next=Math.max(38,95-st.speed*4)+Math.random()*70}
+function dark(){return Math.min(1,st.dist/2600)}
+function sky(){const d=dark();const a=[[255,183,120],[27,48,88]],b=[[94,129,172],[10,18,38]];const m=(p,q)=>p.map((v,i)=>Math.round(v+(q[i]-v)*d));const g=x.createLinearGradient(0,0,0,G);g.addColorStop(0,`rgb(${m(b[0],b[1])})`);g.addColorStop(1,`rgb(${m(a[0],a[1])})`);x.fillStyle=g;x.fillRect(0,0,W,H)}
+function clock(){const min=14*60+Math.floor(st.dist/2600*90);const h=Math.floor(min/60),mm=String(min%60).padStart(2,'0');return h+':'+mm}
+function drawTown(){const off=st.town%TW,d=dark();
+x.fillStyle=d>.5?'#0e1a30':'#3a4d6b';for(let i=0;i<14;i++){const bx=((i*90-st.far%1260)+1260)%1260-150;x.beginPath();x.moveTo(bx,G-60);x.lineTo(bx+45,G-130-(i%3)*20);x.lineTo(bx+90,G-60);x.fill()}
+for(const b of town){for(const rep of[0,TW]){const bx=b.x-off+rep;if(bx>W||bx+b.w<-60)continue;if(b.lm){drawLM(b,bx,d);continue}const top=G-b.h;x.fillStyle=b.col;x.globalAlpha=1-d*.55;x.fillRect(bx,top,b.w,b.h);x.globalAlpha=1;
+x.fillStyle=d>.4?'#ffd479':'#2b3a55';const lit=d>.4;for(let wy=top+16;wy<G-20;wy+=24)for(let wx=bx+10;wx<bx+b.w-14;wx+=20){if(!lit||((wx*7+wy*3)|0)%3)x.fillRect(wx,wy,9,12)}
+x.fillStyle='#8c2f2a';x.beginPath();if(b.type==='spire'){x.moveTo(bx+b.w/2-12,top);x.lineTo(bx+b.w/2,top-120);x.lineTo(bx+b.w/2+12,top)}else if(b.type==='tower'){x.moveTo(bx,top);x.lineTo(bx+b.w/2,top-55);x.lineTo(bx+b.w,top)}else{x.moveTo(bx-4,top);x.lineTo(bx+b.w/2,top-26);x.lineTo(bx+b.w+4,top)}x.fill();
+x.fillStyle='#fff';x.beginPath();if(b.type==='house'){x.moveTo(bx+b.w/2-10,top-21);x.lineTo(bx+b.w/2,top-26);x.lineTo(bx+b.w/2+10,top-21)}x.fill()}}}
+function drawGround(){x.fillStyle='#e8eef5';x.fillRect(0,G,W,H-G);x.fillStyle='#c5d0dd';const o=st.dist*1.0%40;for(let i=-1;i<W/40+1;i++)x.fillRect(i*40-o,G+14,22,4);x.fillStyle='#aab6c6';for(let i=-1;i<W/80+1;i++)x.fillRect(i*80-(st.dist*1.0%80),G+40,40,6)}
+function drawHero(){const hx=150,hy=st.y,lg=st.jumps?0:Math.sin(st.t*.35)*9;
+x.strokeStyle='#1e2433';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(hx-4,hy-28);x.lineTo(hx-4-lg,hy-2);x.moveTo(hx+4,hy-28);x.lineTo(hx+4+lg,hy-2);x.stroke();
+x.fillStyle='#2d6a4f';x.beginPath();x.roundRect(hx-15,hy-66,30,42,9);x.fill();
+x.fillStyle='#c8463c';x.fillRect(hx-15,hy-62,30,8);x.fillRect(hx+6,hy-58,8,22);
+const sw=st.jumps?-6:Math.sin(st.t*.35)*3;x.fillStyle='#0b0b0b';x.beginPath();x.moveTo(hx-10,hy-86);x.quadraticCurveTo(hx-30,hy-80+sw,hx-34,hy-60+sw);x.quadraticCurveTo(hx-26,hy-66+sw,hx-8,hy-76);x.fill();x.fillStyle='#c8463c';x.fillRect(hx-14,hy-84,6,5);
+x.fillStyle='#f2c9a0';x.beginPath();x.arc(hx,hy-78,13,0,7);x.fill();
+x.fillStyle='#1e2433';x.fillRect(hx+4,hy-81,3,3);
+x.fillStyle='#c8463c';x.beginPath();x.arc(hx,hy-84,14,Math.PI,0);x.fill();x.fillStyle='#fff';x.fillRect(hx-14,hy-86,28,5);x.beginPath();x.arc(hx,hy-100,6,0,7);x.fill();
+x.strokeStyle='#2d6a4f';x.lineWidth=6;x.beginPath();x.moveTo(hx-10,hy-58);x.lineTo(hx-18-lg*.6,hy-36);x.stroke();
+if(st.smoke>0){x.strokeStyle='#fff';x.lineWidth=3;x.lineCap='butt';x.beginPath();x.moveTo(hx+9,hy-72);x.lineTo(hx+22,hy-74);x.stroke();x.fillStyle=Math.floor(st.t/5)%2?'#ff7b00':'#ffb347';x.beginPath();x.arc(hx+23,hy-74,2.5,0,7);x.fill();x.lineCap='round'}
+const tears=[[-9,-50],[5,-40],[-4,-32],[8,-60]],n=Math.round((100-st.jacket)/25);x.strokeStyle='#f3efe6';x.lineWidth=2;for(let i=0;i<n&&i<4;i++){const[a,b]=tears[i];x.beginPath();x.moveTo(hx+a-4,hy+b-3);x.lineTo(hx+a,hy+b+3);x.lineTo(hx+a+2,hy+b-3);x.lineTo(hx+a+5,hy+b+3);x.stroke()}}
+function drawOb(o){if(o.n==='лужа'){x.fillStyle='#7fb3d5';x.beginPath();x.ellipse(o.x+o.w/2,G+3,o.w/2,8,0,0,7);x.fill();x.fillStyle='#d6eaf8';x.fillRect(o.x+14,G,16,3)}
+else if(o.n==='сугроб'){x.fillStyle='#fff';x.beginPath();x.ellipse(o.x+o.w/2,G,o.w/2,o.h,0,Math.PI,0);x.fill();x.fillStyle='#dfe8f2';x.beginPath();x.ellipse(o.x+o.w/2+8,G,o.w/3,o.h*.6,0,Math.PI,0);x.fill()}
+else if(o.n==='самокат'){x.strokeStyle='#1e2433';x.lineWidth=5;x.beginPath();x.moveTo(o.x+8,G-6);x.lineTo(o.x+40,G-6);x.moveTo(o.x+36,G-6);x.lineTo(o.x+30,G-o.h);x.lineTo(o.x+20,G-o.h);x.stroke();x.fillStyle='#2ecc71';x.fillRect(o.x+10,G-12,26,7);x.fillStyle='#1e2433';x.beginPath();x.arc(o.x+8,G-4,5,0,7);x.arc(o.x+40,G-4,5,0,7);x.fill()}
+else if(o.n==='знак'){x.globalAlpha=o.done?.5:1;x.strokeStyle='#1e2433';x.lineWidth=4;x.beginPath();x.moveTo(o.x+6,G);x.lineTo(o.x+18,G-o.h);x.lineTo(o.x+30,G);x.stroke();x.fillStyle='#fff';x.fillRect(o.x,G-20,36,9);x.fillStyle='#f77f00';for(let i=0;i<36;i+=12)x.fillRect(o.x+i,G-20,6,9);x.fillStyle='#ffd60a';x.beginPath();x.moveTo(o.x+18,G-o.h-18);x.lineTo(o.x+29,G-o.h+1);x.lineTo(o.x+7,G-o.h+1);x.fill();x.fillStyle='#1e2433';x.fillRect(o.x+17,G-o.h-10,2,6);x.fillRect(o.x+17,G-o.h-2,2,2);x.globalAlpha=1}
+else{x.fillStyle='#7d8597';x.beginPath();x.ellipse(o.x+15,o.y-12,15,10,0,0,7);x.fill();x.fillStyle='#5c677d';x.beginPath();x.arc(o.x+4,o.y-18,7,0,7);x.fill();x.fillStyle='#ffb347';x.fillRect(o.x-6,o.y-18,6,3);const f=Math.sin(st.t*.5)*8;x.fillStyle='#9aa3b5';x.beginPath();x.moveTo(o.x+12,o.y-16);x.lineTo(o.x+22,o.y-30-f);x.lineTo(o.x+28,o.y-14);x.fill()}}
+function drawCup(c){x.fillStyle='#fff';x.beginPath();x.roundRect(c.x,c.y-26,20,26,4);x.fill();x.fillStyle='#8d5524';x.fillRect(c.x,c.y-18,20,8);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(c.x+22,c.y-14,5,-1.4,1.4);x.stroke();x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;const w=Math.sin(st.t*.2)*3;x.beginPath();x.moveTo(c.x+6,c.y-30);x.quadraticCurveTo(c.x+2+w,c.y-38,c.x+8,c.y-44);x.stroke()}
+function drawStop(s){x.fillStyle='#1d3557';x.fillRect(s.x,G-120,6,120);x.font='800 14px Rubik,sans-serif';const tw=x.measureText(s.name).width;const w=tw+44,l=s.x-w/2+3;x.fillStyle=s.end?'#e63946':'#0b6e4f';x.beginPath();x.roundRect(l,G-160,w,34,7);x.fill();x.fillStyle='#fff';x.beginPath();x.roundRect(l+6,G-154,22,22,5);x.fill();x.fillStyle=s.end?'#e63946':'#0b6e4f';x.textAlign='center';x.fillText('T',l+17,G-137);x.fillStyle='#fff';x.textAlign='left';x.fillText(s.name,l+34,G-137)}
+function low(){return st.duck&&st.jumps===0}
+function hit(o){const hx=150,top=st.y-(low()?52:100),bot=st.y,l=hx-13,r=hx+13;let ol=o.x+8,or=o.x+o.w-8,ot,ob;if(o.n==='лужа'){ot=G-6;ob=G+6}else if(o.fly){ot=o.y-30;ob=o.y-2}else{ot=G-o.h+6;ob=G}return r>ol&&l<or&&bot>ot&&top<ob}
+function loop(now){if(!run)return;const dt=Math.min(2,(now-last)/16.67);last=now;st.t+=dt;
+st.speed=Math.min(15,6.2+st.dist/650);const v=st.speed*dt;st.dist+=v/6;st.town+=v*.45;st.far+=v*.2;
+st.vy+=(st.duck&&st.jumps?1.9:.72)*dt;st.y+=st.vy*dt;if(st.y>=G){st.y=G;st.vy=0;st.jumps=0}
+st.next-=v/6;if(st.next<=0)spawn();st.nextCup-=v/6;if(st.nextCup<=0){st.cups.push({x:W+20,y:G-40-Math.random()*90});st.nextCup=90+Math.random()*120}
+{const R=st.route.stops;if(st.nextStop<R.length&&st.dist>=st.nextStop*SP-142){st.stops.push({x:W+40,name:R[st.nextStop],end:st.nextStop===R.length-1});st.nextStop++}}if(st.banner>0)st.banner-=dt;
+for(const o of st.obs)o.x-=v*(o.fly?1.25:1);st.obs=st.obs.filter(o=>o.x>-100);
+for(const c of st.cups)c.x-=v;
+st.cups=st.cups.filter(c=>{if(Math.abs(c.x+10-150)<26&&st.y-110<c.y&&st.y>c.y-30){st.coffee++;return false}return c.x>-40});
+for(const s of st.stops)s.x-=v;st.stops=st.stops.filter(s=>s.x>-220);
+for(const s of snow){s.y+=s.s*dt;s.x-=(s.s*.6+v*.08);if(s.y>H)s.y=-4;if(s.x<0)s.x=W}
+st.nic=Math.max(0,st.nic-dt*.085);if(st.smoke>0){st.smoke-=dt;st.nic=Math.min(100,st.nic+dt*.9);if(Math.floor(st.t)%7===0)st.puffs.push({x:173,y:st.y-74,r:4,a:.75})}else if(Math.floor(st.t)%40===0&&st.t>1&&st.puffs.length<40)st.puffs.push({x:162,y:st.y-72,r:3,a:.35});
+for(const p of st.puffs){p.x-=v*.55+.3;p.y-=.7*dt;p.r+=.25*dt;p.a-=.008*dt}st.puffs=st.puffs.filter(p=>p.a>0);
+const shake=st.nic<=0;x.save();if(shake)x.translate((Math.random()-.5)*7,(Math.random()-.5)*7);
+sky();drawTown();for(const s of st.stops)drawStop(s);drawGround();for(const c of st.cups)drawCup(c);for(const o of st.obs)drawOb(o);if(st.hurt>0)st.hurt-=dt;if(!(st.hurt>0&&Math.floor(st.t/4)%2)){if(low()){x.save();x.translate(150,st.y);x.scale(1.15,.55);x.translate(-150,-st.y);drawHero();x.restore()}else drawHero()}
+for(const p of st.puffs){x.fillStyle=`rgba(225,228,235,${p.a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}
+x.fillStyle='rgba(255,255,255,.9)';for(const s of snow){x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()}
+x.restore();
+x.fillStyle=`rgba(5,10,25,${dark()*.35})`;x.fillRect(0,0,W,H);
+x.fillStyle='rgba(13,27,46,.7)';x.beginPath();x.roundRect(W-118,14,104,38,10);x.fill();x.fillStyle='#ffb347';x.font='800 22px Rubik,sans-serif';x.textAlign='center';x.fillText(clock(),W-66,41);
+x.fillStyle='rgba(13,27,46,.7)';x.beginPath();x.roundRect(14,14,170,38,10);x.fill();x.fillStyle='#f3efe6';x.font='500 14px Rubik,sans-serif';x.textAlign='left';x.fillText(L.j,24,38);x.fillStyle='#3b4a63';x.fillRect(84,26,88,14);x.fillStyle=st.jacket>50?'#52b788':st.jacket>25?'#ffb347':'#e63946';x.fillRect(84,26,88*st.jacket/100,14);
+x.fillStyle='rgba(13,27,46,.7)';x.beginPath();x.roundRect(14,58,170,38,10);x.fill();x.fillStyle='#f3efe6';x.font='500 14px Rubik,sans-serif';x.textAlign='left';x.fillText(L.s,24,82);x.fillStyle='#3b4a63';x.fillRect(84,70,88,14);x.fillStyle=st.nic>40?'#cfd6e0':st.nic>15?'#ffb347':'#e63946';x.fillRect(84,70,88*st.nic/100,14);
+if(st.nic<=0){x.fillStyle='#e63946';x.font='800 26px Rubik,sans-serif';x.textAlign='center';x.fillText(L.withdraw,W/2,70)}else if(st.nic<20&&st.smoke<=0&&Math.floor(st.t/15)%2){x.fillStyle='#ffb347';x.font='800 20px Rubik,sans-serif';x.textAlign='center';x.fillText(L.needSmoke,W/2,70)}
+$('s').textContent=Math.round(st.nic)+'%';
+{const R=st.route.stops,nx=Math.min(R.length-1,Math.floor(st.dist/SP)+1),left=Math.max(0,Math.round(nx*SP-st.dist));x.font='500 14px Rubik,sans-serif';const t1='Hobujaama → '+st.route.to,t2=st.dist>=(R.length-1)*SP?L.pastEnd:L.next(R[nx],left);const bw=Math.max(x.measureText(t1).width,x.measureText(t2).width)+24;x.fillStyle='rgba(13,27,46,.7)';x.beginPath();x.roundRect(W/2-bw/2,104,bw,44,10);x.fill();x.fillStyle='#f3efe6';x.textAlign='center';x.fillText(t1,W/2,122);x.fillStyle='#ffb347';x.fillText(t2,W/2,140);
+if(st.banner>0){x.globalAlpha=Math.min(1,st.banner/40);x.fillStyle='rgba(13,27,46,.85)';x.beginPath();x.roundRect(W/2-230,170,460,70,14);x.fill();x.fillStyle='#fff';x.font='800 24px Rubik,sans-serif';x.fillText(L.route+'Hobujaama → '+st.route.to,W/2,203);x.font='500 15px Rubik,sans-serif';x.fillStyle='#cfd6e0';x.fillText(song&&mOn?L.playing+song:L.runLine,W/2,226);x.globalAlpha=1}}
+const score=Math.floor(st.dist)+st.coffee*25;$('m').textContent=Math.floor(st.dist);$('c').textContent=st.coffee;
+$('j').textContent=st.jacket+'%';
+for(const o of st.obs)if(hit(o)){if(o.soft){if(!o.done){o.done=1;st.jacket-=25;st.hurt=40;$('j').textContent=Math.max(0,st.jacket)+'%';if(st.jacket<=0){end({n:'куртка'},score);return}}}else{end(o,score);return}}
+requestAnimationFrame(loop)}
+function where(dist,route){const R=route.stops,k=dist/SP,i=Math.floor(k),f=k-i,N=R.length-1,p=L.pre(route.to);
+if(i>=N){const ex=Math.round(dist-N*SP);return p+L.endR(R[N],ex>20?ex:0)}
+if(f<.5)return p+(i===0?L.barely:L.reached(R[i]));
+return p+L.missed(R[i+1],Math.round((i+1)*SP-dist))}
+function end(o,score){run=false;duck(false);musicStop();const nb=score>best;if(nb){best=score;try{localStorage.setItem('tln-best',best)}catch(e){}$('best').textContent=best}
+lastEnd={o:o.n,score,nb,dist:st.dist,route:st.route,d:Math.floor(st.dist),c:st.coffee,t:clock()};showEnd();ov.style.display='flex';go.focus()}
+function showEnd(){const e=lastEnd;ovT.textContent=(e.nb?L.newRec:L.score)+e.score;ovP.textContent=L.die[e.o]+' '+where(e.dist,e.route)+'. '+L.sum(e.d,e.c,e.t);go.textContent=L.again}
+function applyLang(){L=I18N[lang];document.documentElement.lang=lang;document.querySelectorAll('[data-k]').forEach(el=>el.textContent=L[el.dataset.k]);
+$('tips').innerHTML='';for(const t of L.tips){const sp=document.createElement('span');sp.textContent=t;$('tips').appendChild(sp)}
+for(const b of $('langs').children)b.setAttribute('aria-pressed',b.dataset.l===lang);
+for(const id of['dn','smk','up'])$(id).setAttribute('aria-label',L[id]);mLbl();document.title=L.title;
+if(lastEnd&&!run)showEnd();else{ovT.textContent=L.startT;ovP.textContent=L.startP;go.textContent=L.go}}
+for(const k of Object.keys(I18N)){const b=document.createElement('button');b.dataset.l=k;b.textContent=I18N[k].name;b.addEventListener('click',ev=>{ev.stopPropagation();lang=k;try{localStorage.setItem('tln-lang',k)}catch(e){}applyLang()});$('langs').appendChild(b)}
+applyLang();
+reset();sky();drawTown();drawGround();drawHero();
+}
+</script>
+</body>
+</html>
