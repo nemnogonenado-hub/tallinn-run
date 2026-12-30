@@ -143,13 +143,16 @@ const hz=n=>{const k={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(n[1]==='#'?1:0);retur
 function playSong(){if(!ac||!mOn||!mGain)return;mPlaying=true;const S=SONGS[Math.floor(Math.random()*SONGS.length)];song=S.n;const b=60/S.bpm;let t=ac.currentTime+.1;
 for(const it of S.m.split(',')){const[n,d]=it.trim().split(' ');const dur=+d*b,f=hz(n);for(const[mul,vol,type]of[[1,.16,'triangle'],[2,.04,'sine']]){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f*mul;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+Math.max(.15,dur*.95));o.connect(g).connect(mGain);o.start(t);o.stop(t+dur)}t+=dur}
 mTimer=setTimeout(playSong,(t-ac.currentTime+1.2)*1000)}
+let keep=null;
+function silentWav(){const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+try{if(!keep){keep=new Audio(silentWav());keep.loop=true;keep.setAttribute('playsinline','')}keep.play().catch(()=>{})}catch(e){}
 try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}}
 function musicStart(){if(!mOn)return;unlockAudio();if(!ac)return;if(mGain)mGain.disconnect();mGain=ac.createGain();mGain.gain.value=.9;mGain.connect(ac.destination);clearTimeout(mTimer);
 const go2=()=>{if(run&&mOn&&!mPlaying)playSong()};if(ac.state==='running')go2();else ac.resume().then(go2).catch(()=>{})}
 for(const ev of['touchend','click','keydown'])addEventListener(ev,()=>{if(mOn&&ac&&run&&(ac.state!=='running'||!mPlaying))ac.resume().then(()=>{if(run&&mOn&&!mPlaying&&mGain)playSong()}).catch(()=>{})},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(run&&mOn)ac.resume().catch(()=>{})});
-function musicStop(){clearTimeout(mTimer);mPlaying=false;if(mGain&&ac){mGain.gain.setTargetAtTime(0,ac.currentTime,.3);const g=mGain;setTimeout(()=>g.disconnect(),1500);mGain=null}}
+function musicStop(){clearTimeout(mTimer);mPlaying=false;try{keep&&keep.pause()}catch(e){}if(mGain&&ac){mGain.gain.setTargetAtTime(0,ac.currentTime,.3);const g=mGain;setTimeout(()=>g.disconnect(),1500);mGain=null}}
 const mus=$('mus');const mLbl=()=>{mus.textContent=mOn?L.musOn:L.musOff;mus.setAttribute('aria-pressed',mOn)};mLbl();
 mus.addEventListener('click',()=>{mOn=!mOn;try{localStorage.setItem('tln-mus',mOn?'1':'0')}catch(e){}mLbl();if(mOn&&run)musicStart();else musicStop()});
 function reset(){st={t:0,speed:6.2,dist:0,coffee:0,y:G,vy:0,jumps:0,obs:[],cups:[],next:60,nextCup:120,dead:false,jacket:100,hurt:0,nic:100,smoke:0,puffs:[],duck:false,town:0,far:0,stops:[{x:250,name:'Hobujaama'}],route:ROUTES[Math.floor(Math.random()*ROUTES.length)],nextStop:1,banner:220}}
