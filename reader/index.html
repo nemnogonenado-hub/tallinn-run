@@ -23,6 +23,7 @@ button,.btn{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-ra
 button:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn input{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:600px){.bar{position:static;padding:6px 10px;gap:6px}.bar b{max-width:100%;flex-basis:100%}.bar button,.bar .btn{font-size:13px;min-height:36px;padding:0 10px}.prog{top:0}}
 .prog{height:3px;background:var(--acc);width:0;position:sticky;top:57px;z-index:4;transition:width .2s}
 </style>
 <div class="bar">
@@ -33,7 +34,7 @@ button:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offs
 <button id="pages" aria-pressed="false">Номера страниц</button>
 <button id="imgs" aria-pressed="true">Картинки: вкл</button>
 <button id="copy">Копировать текст</button>
-<button id="clear">Закрыть файл</button>
+<button id="clear">Библиотека</button>
 </div>
 <div class="prog" id="prog"></div>
 <style>
@@ -51,15 +52,23 @@ button:focus-visible,.btn:focus-within{outline:2px solid var(--acc);outline-offs
 <h1>Читай любой PDF с Readlang</h1>
 <p>Страница вытаскивает из PDF обычный текст с абзацами и картинками, как на новостном сайте. Readlang переводит слова кликом, ничего не наезжает.</p>
 <label class="zone" id="zone"><strong>Перетащи PDF сюда</strong><span style="color:var(--mut)">или нажми, чтобы выбрать файл</span><input id="file2" type="file" accept="application/pdf,.pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
-<div class="steps">
-<div><b>Файл не уходит в интернет</b>PDF обрабатывается прямо в твоём браузере и сохраняется только у тебя.</div>
-<div><b>Место запоминается</b>Последняя книга и позиция чтения откроются сами при следующем заходе.</div>
-<div><b>Сканы не подходят</b>Если в PDF текст нельзя выделить, это картинки: их Readlang прочитать не сможет.</div>
+<div id="libbox" hidden style="text-align:left;margin-top:30px">
+<h2 style="font:600 24px/1.2 Literata,Georgia,serif;margin:0 0 10px">Моя библиотека</h2>
+<ul id="books" style="list-style:none;padding:0;margin:0"></ul>
+<p style="margin-top:12px"><button id="share">Открыть библиотеку на другом устройстве</button></p>
+<p id="sharebox" hidden style="font-size:15px">Открой эту ссылку на телефоне или в браузере Readlang — там появятся все твои книги:<br><input id="sharelink" readonly style="width:100%;font:15px Inter,sans-serif;padding:8px;margin:6px 0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)"><button id="sharecopy">Скопировать ссылку</button></p>
 </div>
-<p style="font-size:12px;color:var(--mut);margin-top:18px">версия 6 · картинки из сканов</p>
+<div class="steps">
+<div><b>Книга сохраняется в облаке</b>Обработанная книга появляется в твоей библиотеке на всех устройствах, у неё есть своя ссылка.</div>
+<div><b>Место синхронизируется</b>Начал читать на компьютере — продолжишь с того же места на телефоне.</div>
+<div><b>Тяжёлые PDF — с компьютера</b>Добавлять большие книги лучше с компьютера: телефон потом откроет уже готовый текст мгновенно.</div>
+</div>
+<p style="font-size:12px;color:var(--mut);margin-top:18px">версия 7 · облачная библиотека</p>
 <p id="status" aria-live="polite" style="margin-top:22px;color:var(--acc);font-weight:600"></p>
 </section>
 <style>
+#books li{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}#books a{flex:1;color:var(--ink);font-weight:600;text-decoration:none}#books small{color:var(--mut)}
+.cloud{font:14px Inter,sans-serif;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 1.4em;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cloud b{color:var(--ink)}
 article{max-width:720px;margin:0 auto;padding:28px 20px 30vh;font:var(--fs)/1.65 Literata,Georgia,serif}
 article p{margin:0 0 .9em;hyphens:auto}
 article h2{font:600 1.35em/1.2 Literata,Georgia,serif;margin:1.4em 0 .6em}
@@ -75,7 +84,7 @@ const $=i=>document.getElementById(i);
 const out=$('out'),intro=$('intro'),status=$('status'),prog=$('prog');
 let pdfjs=null;
 const base=new URL((location.pathname.endsWith('/')?location.pathname:location.pathname.replace(/\/[^/]*\.html$/,'')+'/')+'pdfjs/',location.origin).href;
-async function lib(){if(pdfjs)return pdfjs;pdfjs=await import(base+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return pdfjs}
+async function pdfLib(){if(pdfjs)return pdfjs;pdfjs=await import(base+'pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return pdfjs}
 
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const db=()=>new Promise((ok,no)=>{const r=indexedDB.open('pdf-readlang',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -85,19 +94,52 @@ let fs=20;try{fs=+localStorage.getItem('pr-fs')||20}catch(e){}
 const setFs=v=>{fs=Math.max(14,Math.min(32,v));document.documentElement.style.setProperty('--fs',fs+'px');try{localStorage.setItem('pr-fs',fs)}catch(e){}};setFs(fs);
 $('smaller').onclick=()=>setFs(fs-2);$('bigger').onclick=()=>setFs(fs+2);
 $('pages').onclick=e=>{const on=document.body.classList.toggle('showpg');e.currentTarget.setAttribute('aria-pressed',on)};
-$('imgs').onclick=e=>{imgsOn=!imgsOn;try{localStorage.setItem('pr-img',imgsOn?'1':'0')}catch(er){}e.currentTarget.setAttribute('aria-pressed',imgsOn);e.currentTarget.textContent=imgsOn?'Картинки: вкл':'Картинки: выкл';load().then(r=>{if(r&&(r.blob||r.buf))render(r.name,r.blob||new Blob([r.buf]),0)})};
-$('clear').onclick=async()=>{gen++;for(const im of out.querySelectorAll('img'))URL.revokeObjectURL(im.src);try{const d=await db();d.transaction('f','readwrite').objectStore('f').delete('last')}catch(e){}try{if(curName)localStorage.removeItem('pr-pos:'+curName);localStorage.removeItem('pr-loading')}catch(e){}curName='';out.innerHTML='';out.hidden=true;intro.hidden=false;status.textContent='';prog.style.width='0';$('name').textContent='PDF для Readlang';document.title='PDF для Readlang';scrollTo(0,0)};
+$('imgs').onclick=e=>{imgsOn=!imgsOn;try{localStorage.setItem('pr-img',imgsOn?'1':'0')}catch(er){}e.currentTarget.setAttribute('aria-pressed',imgsOn);e.currentTarget.textContent=imgsOn?'Картинки: вкл':'Картинки: выкл'};
+$('clear').onclick=()=>{gen++;bookId=null;for(const im of out.querySelectorAll('img'))if(im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);try{localStorage.removeItem('pr-loading')}catch(e){}curName='';out.innerHTML='';out.hidden=true;intro.hidden=false;status.textContent='';prog.style.width='0';$('name').textContent='PDF для Readlang';document.title='PDF для Readlang';history.replaceState(null,'',location.pathname);scrollTo(0,0);showLib()};
+$('share').onclick=()=>{$('sharebox').hidden=!$('sharebox').hidden};$('sharecopy').onclick=async e=>{try{await navigator.clipboard.writeText($('sharelink').value);e.currentTarget.textContent='Скопировано'}catch(er){$('sharelink').select()}};
 $('copy').onclick=async e=>{const t=[...out.querySelectorAll('h2,p')].map(n=>n.textContent).join('\n\n');try{await navigator.clipboard.writeText(t);e.currentTarget.textContent='Скопировано'}catch(er){e.currentTarget.textContent='Не вышло'}setTimeout(()=>e.currentTarget.textContent='Копировать текст',1600)};
 for(const id of['file','file2'])$(id).addEventListener('change',e=>{const f=e.target.files[0];if(f)openFile(f);e.target.value=''});
 const zone=$('zone');
 for(const ev of['dragenter','dragover'])addEventListener(ev,e=>{e.preventDefault();zone.classList.add('over')});
 for(const ev of['dragleave','drop'])addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('over')});
 addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];if(f)openFile(f)});
-async function openFile(f){await save(f.name,f);render(f.name,f,0)}
+async function openFile(f){bookId=null;render(f.name.replace(/\.pdf$/i,''),f,0)}
 let curName='';
 addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;const p=h>0?scrollY/h:0;prog.style.width=(p*100)+'%';if(curName){clearTimeout(window._st);window._st=setTimeout(()=>{try{localStorage.setItem('pr-pos:'+curName,scrollY)}catch(e){}},300)}},{passive:true});
 const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]],app=(p,m)=>[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]];
 const norm=s=>s.replace(/\d+/g,'#').replace(/\s+/g,' ').trim().toLowerCase();
+const API='/api/books';
+const rid=n=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));return[...r].map(x=>a[x%a.length]).join('')};
+const qs=new URLSearchParams(location.search);
+let lib=null;try{lib=localStorage.getItem('pr-lib')}catch(e){}
+if(/^[A-Za-z0-9]{16,40}$/.test(qs.get('lib')||'')){lib=qs.get('lib');try{localStorage.setItem('pr-lib',lib)}catch(e){}}
+let bookId=null;
+const here=()=>location.origin+'/reader/';
+async function getLib(){if(!lib)return{books:[]};try{const r=await fetch(API+'?op=lib&lib='+lib,{cache:'no-store'});if(!r.ok)return{books:[]};return await r.json()}catch(e){return{books:[]}}}
+async function setLib(d,keep){await fetch(API+'?op=lib&lib='+lib,{method:'POST',body:JSON.stringify(d),keepalive:!!keep})}
+async function showLib(){const box=$('libbox'),ul=$('books');if(!lib){box.hidden=true;return}const d=await getLib();box.hidden=false;ul.innerHTML='';
+if(!d.books.length){const li=document.createElement('li');li.textContent='Пока пусто: добавь первый PDF.';ul.appendChild(li)}
+for(const b of d.books){const li=document.createElement('li'),a=document.createElement('a');a.href='?b='+b.id;a.textContent=b.name;a.onclick=e=>{e.preventDefault();openBook(b.id)};const sm=document.createElement('small');sm.textContent=(b.pages||'?')+' стр.';const del=document.createElement('button');del.textContent='Удалить';del.onclick=async()=>{if(!confirm('Удалить «'+b.name+'» из библиотеки?'))return;del.disabled=true;try{await fetch(API+'?op=del&lib='+lib+'&id='+b.id,{method:'POST'})}catch(e){}const d2=await getLib();d2.books=d2.books.filter(x=>x.id!==b.id);await setLib(d2);showLib()};li.append(a,sm,del);ul.appendChild(li)}
+$('sharelink').value=here()+'?lib='+lib}
+function cloudBar(id,name){const c=document.createElement('div');c.className='cloud';const t=document.createElement('span');t.innerHTML='<b>В облаке.</b> Ссылка на книгу:';const inp=document.createElement('input');inp.readOnly=true;inp.value=here()+'?b='+id;inp.style.cssText='flex:1;min-width:180px;font:14px Inter,sans-serif;padding:6px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)';const btn=document.createElement('button');btn.textContent='Скопировать';btn.onclick=async()=>{try{await navigator.clipboard.writeText(inp.value);btn.textContent='Скопировано'}catch(e){inp.select()}};c.append(t,inp,btn);return c}
+async function openBook(id){const my=++gen;status.textContent='Загружаю книгу…';out.hidden=true;intro.hidden=false;
+try{const r=await fetch(API+'?op=book&id='+encodeURIComponent(id));if(!r.ok)throw 0;const {url}=await r.json();const c=await (await fetch(url)).json();if(my!==gen)return;
+out.innerHTML=c.html;out.prepend(cloudBar(id,c.name));out.hidden=false;intro.hidden=true;status.textContent='';bookId=id;curName='b:'+id;$('name').textContent=c.name;document.title=c.name+' · PDF для Readlang';history.replaceState(null,'','?b='+id);
+let pos=0;try{pos=+localStorage.getItem('pr-pos:'+curName)||0}catch(e){}const d=await getLib();const e=d.books.find(x=>x.id===id);if(e&&e.pos)pos=e.pos;requestAnimationFrame(()=>scrollTo(0,pos))}
+catch(e){status.textContent='Не удалось открыть книгу. Проверь ссылку или интернет.'}}
+let syncT=0;function syncPos(keep){if(!bookId||!lib)return;clearTimeout(syncT);const p=scrollY;const go=async()=>{const d=await getLib();const e=d.books.find(x=>x.id===bookId);if(e&&Math.abs((e.pos||0)-p)>20){e.pos=p;e.read=Date.now();await setLib(d,keep)}};if(keep)go();else syncT=setTimeout(go,12000)}
+addEventListener('scroll',()=>syncPos(false),{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)syncPos(true)});
+async function upload(name,N,P,my){
+if(!lib){lib=rid(24);try{localStorage.setItem('pr-lib',lib)}catch(e){}}
+const id=rid(16);const imgs=[...out.querySelectorAll('img')];let done=0;P.style.display='block';out.appendChild(P);
+const one=async(im,i)=>{for(let t=0;t<3;t++){try{const bl=await (await fetch(im.src)).blob();const r=await fetch(API+`?op=put&id=${id}&file=${i}.jpg`,{method:'POST',body:bl});if(!r.ok)throw 0;const {url}=await r.json();URL.revokeObjectURL(im.src);im.src=url;break}catch(e){if(t===2)throw e}}done++;P.textContent=`Сохраняю в облако: картинка ${done} из ${imgs.length}…`};
+for(let i=0;i<imgs.length;i+=4){if(my!==gen)return;await Promise.all(imgs.slice(i,i+4).map((im,k)=>one(im,i+k)))}
+P.textContent='Сохраняю текст…';const clone=out.cloneNode(true);clone.querySelector('#pstat')?.remove();const html=clone.innerHTML;
+const body=JSON.stringify({name,pages:N,html});if(body.length>3900000)throw new Error('big');
+const r=await fetch(API+`?op=put&id=${id}&file=content.json`,{method:'POST',body});if(!r.ok)throw 0;
+const d=await getLib();d.books=d.books||[];d.books.unshift({id,name,pages:N,added:Date.now(),pos:scrollY});await setLib(d);
+P.remove();bookId=id;curName='b:'+id;history.replaceState(null,'','?b='+id);out.prepend(cloudBar(id,name))}
 let gen=0,imgsOn=true;try{imgsOn=localStorage.getItem('pr-img')!=='0'}catch(e){}
 const mobile=matchMedia('(pointer:coarse)').matches;
 if(!imgsOn){$('imgs').setAttribute('aria-pressed','false');$('imgs').textContent='Картинки: выкл'}
@@ -127,7 +169,7 @@ async function render(name,buf,_){
 const my=++gen;for(const im of out.querySelectorAll('img'))URL.revokeObjectURL(im.src);
 try{localStorage.setItem('pr-loading',name)}catch(e){}
 status.textContent='Открываю…';out.innerHTML='';out.hidden=true;intro.hidden=false;
-let L;try{L=await lib()}catch(e){status.textContent='Не удалось загрузить обработчик PDF. Обнови страницу.';return}
+let L;try{L=await pdfLib()}catch(e){status.textContent='Не удалось загрузить обработчик PDF. Обнови страницу.';return}
 let doc,burl=URL.createObjectURL(buf);try{doc=await L.getDocument({url:burl,disableAutoFetch:true,cMapUrl:base+'cmaps/',cMapPacked:true,standardFontDataUrl:base+'standard_fonts/',wasmUrl:base+'wasm/'}).promise}catch(e){status.textContent='Не получилось открыть этот файл как PDF.';try{localStorage.removeItem('pr-loading')}catch(e){}return}
 const N=doc.numPages,meta=[];let textChars=0;const cnt=new Map();const sz=[];
 for(let n=1;n<=N;n++){
@@ -173,7 +215,8 @@ out.appendChild(P);
 if(!restored&&pos&&document.documentElement.scrollHeight>pos+innerHeight){scrollTo(0,pos);restored=true}
 if(n%5===0)await new Promise(r=>setTimeout(r,0));
 }
-addP();P.remove();status.textContent='';
+addP();status.textContent='';
+try{await upload(name,N,P,my)}catch(e){P.textContent='Не получилось сохранить книгу в облако: '+(e&&e.message==='big'?'слишком много текста для одного файла.':'проверь интернет и попробуй ещё раз.')+' Читать можно и так.'}
 if(!restored&&pos)scrollTo(0,pos);
 try{localStorage.removeItem('pr-loading')}catch(e){}
 try{doc.cleanup()}catch(e){}URL.revokeObjectURL(burl);
@@ -181,7 +224,7 @@ try{doc.cleanup()}catch(e){}URL.revokeObjectURL(burl);
 window.__openBuffer=(name,buf)=>render(name,new Blob([buf]),0);
 let stuck=null;try{stuck=localStorage.getItem('pr-loading')}catch(e){}
 if(stuck){try{localStorage.removeItem('pr-loading')}catch(e){}imgsOn=false;try{localStorage.setItem('pr-img','0')}catch(e){}$('imgs').setAttribute('aria-pressed','false');$('imgs').textContent='Картинки: выкл';status.textContent='В прошлый раз браузеру не хватило памяти на этот PDF, поэтому я выключил картинки. Открой файл ещё раз.'}
-else load().then(r=>{if(r&&(r.blob||r.buf))render(r.name,r.blob||new Blob([r.buf]),0)});
+if(/^[A-Za-z0-9]{8,40}$/.test(qs.get('b')||''))openBook(qs.get('b'));else{showLib();if(qs.get('lib'))history.replaceState(null,'',location.pathname)}
 
 }
 </script>
